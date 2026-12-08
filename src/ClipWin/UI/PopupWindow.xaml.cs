@@ -60,7 +60,7 @@ public partial class PopupWindow : Window
         PositionWindow(); // re-run now that the real per-monitor DPI is known
         Activate();
         var hwnd = new WindowInteropHelper(this).Handle;
-        if (hwnd != IntPtr.Zero) PopupNative.SetForegroundWindow(hwnd);
+        if (hwnd != IntPtr.Zero) PasteService.ForceForeground(hwnd);
         SearchBox.Focus();
         Keyboard.Focus(SearchBox);
         Dispatcher.BeginInvoke(() => { SearchBox.Focus(); Keyboard.Focus(SearchBox); },

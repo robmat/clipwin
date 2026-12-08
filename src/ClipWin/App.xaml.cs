@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Windows;
 using ClipWin.Services;
 using ClipWin.UI;
@@ -21,6 +20,7 @@ public partial class App : Application
     private HistoryStore _store = null!;
     private ClipboardMonitor _monitor = null!;
     private HotkeyManager _hotkeys = null!;
+    private ForegroundTracker _foreground = null!;
     private PopupWindow _popup = null!;
     private WinForms.NotifyIcon _tray = null!;
     private WinForms.ToolStripMenuItem _pauseItem = null!;
@@ -40,14 +40,22 @@ public partial class App : Application
         }
         _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
         _showWait = ThreadPool.RegisterWaitForSingleObject(_showEvent,
-            (_, _) => Dispatcher.BeginInvoke(() => ShowPopup(IntPtr.Zero)), null, -1, false);
+            (_, _) => Dispatcher.BeginInvoke(() => ShowPopup()), null, -1, false);
 
         DispatcherUnhandledException += (_, args) =>
         {
-            Debug.WriteLine(args.Exception);
+            Log.Error("Dispatcher", args.Exception);
             args.Handled = true;
         };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+            Log.Error("AppDomain", args.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            Log.Error("Task", args.Exception);
+            args.SetObserved();
+        };
 
+        _foreground = new ForegroundTracker();
         _settings = new SettingsService();
         _store = new HistoryStore(_settings);
         var search = new SearchService();
@@ -61,7 +69,7 @@ public partial class App : Application
         _monitor.Start();
 
         _hotkeys = new HotkeyManager();
-        _hotkeys.Pressed += (_, _) => ShowPopup(GetForegroundWindow());
+        _hotkeys.Pressed += (_, _) => ShowPopup();
         if (!_hotkeys.Register(_settings.Current.Hotkey))
         {
             ShowBalloon($"Hotkey {_settings.Current.Hotkey} is already in use. Change it in Settings.");
@@ -70,15 +78,16 @@ public partial class App : Application
         CreateTray();
     }
 
-    private void ShowPopup(IntPtr previous)
+    private void ShowPopup()
     {
-        _popup.ShowPopup(previous);
+        // Paste target = the app that was active before ClipWin (works for hotkey, tray and second launch).
+        _popup.ShowPopup(_foreground.GetPasteTarget());
     }
 
     private void CreateTray()
     {
         var menu = new WinForms.ContextMenuStrip();
-        menu.Items.Add("Open ClipWin", null, (_, _) => ShowPopup(IntPtr.Zero));
+        menu.Items.Add("Open ClipWin", null, (_, _) => ShowPopup());
         menu.Items.Add(new WinForms.ToolStripSeparator());
         _pauseItem = new WinForms.ToolStripMenuItem("Pause capture", null, (_, _) => TogglePause());
         menu.Items.Add(_pauseItem);
@@ -104,7 +113,7 @@ public partial class App : Application
         };
         _tray.MouseClick += (_, args) =>
         {
-            if (args.Button == WinForms.MouseButtons.Left) ShowPopup(IntPtr.Zero);
+            if (args.Button == WinForms.MouseButtons.Left) ShowPopup();
         };
         UpdatePauseUi();
     }
@@ -158,6 +167,7 @@ public partial class App : Application
         }
         _popup?.CloseForExit();
         _hotkeys?.Dispose();
+        _foreground?.Dispose();
         _monitor?.Dispose();
         if (_store is not null)
         {
@@ -169,7 +179,4 @@ public partial class App : Application
         _mutex?.Dispose();
         base.OnExit(e);
     }
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetForegroundWindow();
 }

@@ -12,6 +12,8 @@ namespace ClipWin.Services;
 /// <summary>Puts history items back on the clipboard and simulates Ctrl+V in the previously active window.</summary>
 public sealed class PasteService : IPasteService
 {
+    private const ushort UnassignedVk = 0xE8;
+
     private readonly Func<HistoryItem, string?> _imagePathResolver;
 
     public PasteService(Func<HistoryItem, string?> imagePathResolver)
@@ -121,7 +123,7 @@ public sealed class PasteService : IPasteService
             if (targetWindow != IntPtr.Zero && ClipboardNative.IsWindow(targetWindow))
             {
                 ReleaseModifiers();
-                ActivateWindow(targetWindow);
+                ForceForeground(targetWindow);
 
                 // Give the target time to process activation and focus restore; poll briefly.
                 await Task.Delay(60);
@@ -130,9 +132,13 @@ public sealed class PasteService : IPasteService
             }
             else
             {
-                ReleaseModifiers();
+                // No known target: never fire Ctrl+V into whatever happens to be focused.
+                Log.Info("Paste skipped: no target window (item was only copied).");
+                return;
             }
 
+            if (ClipboardNative.GetForegroundWindow() != targetWindow)
+                Log.Info($"Paste: target 0x{targetWindow:X} did not become foreground; sending Ctrl+V anyway.");
             SendCtrlV();
         }
         catch (Exception ex)
@@ -141,7 +147,8 @@ public sealed class PasteService : IPasteService
         }
     }
 
-    private static void ActivateWindow(IntPtr hwnd)
+    /// <summary>Brings a window to the foreground even when Windows' focus-stealing rules would refuse it.</summary>
+    internal static void ForceForeground(IntPtr hwnd)
     {
         if (ClipboardNative.IsIconic(hwnd)) ClipboardNative.ShowWindow(hwnd, ClipboardNative.SW_RESTORE);
         if (ClipboardNative.GetForegroundWindow() == hwnd) return;
@@ -163,8 +170,10 @@ public sealed class PasteService : IPasteService
 
         if (ClipboardNative.GetForegroundWindow() != hwnd)
         {
-            // Fallback: a synthetic Alt tap counts as user input and lifts the foreground lock.
-            SendKeys([Key(ClipboardNative.VK_MENU, false), Key(ClipboardNative.VK_MENU, true)]);
+            // Fallback: any synthetic key counts as user input and lifts the foreground lock.
+            // Use an unassigned virtual key: an Alt tap would open the menu bar in apps like Notepad
+            // and swallow the following Ctrl+V.
+            SendKeys([Key(UnassignedVk, false), Key(UnassignedVk, true)]);
             ClipboardNative.SetForegroundWindow(hwnd);
         }
     }
