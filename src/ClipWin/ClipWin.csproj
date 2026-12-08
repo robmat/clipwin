@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>ClipWin</RootNamespace>
+    <AssemblyName>ClipWin</AssemblyName>
+    <ApplicationIcon>Assets\clipwin.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
+    <Product>ClipWin</Product>
+    <Description>Lightweight keyboard-first clipboard manager for Windows, inspired by Maccy.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WinForms is only used for NotifyIcon; avoid ambiguous type names with WPF. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\clipwin.ico" />
+  </ItemGroup>
+
+</Project>
