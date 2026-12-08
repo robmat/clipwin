@@ -1,0 +1,120 @@
+<Window x:Class="ClipWin.UI.PopupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:ClipWin.UI"
+        Title="ClipWin" Width="450" Height="600" MinWidth="280" MinHeight="200"
+        WindowStyle="None" ResizeMode="CanResizeWithGrip" AllowsTransparency="True"
+        Background="Transparent" Topmost="True" ShowInTaskbar="False"
+        ShowActivated="True" WindowStartupLocation="Manual"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        PreviewKeyDown="Window_PreviewKeyDown" PreviewTextInput="Window_PreviewTextInput"
+        Deactivated="Window_Deactivated" Activated="Window_Activated">
+    <Window.Resources>
+        <SolidColorBrush x:Key="BgBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="FgBrush" Color="#1F1F1F" />
+        <SolidColorBrush x:Key="MutedBrush" Color="#707070" />
+        <SolidColorBrush x:Key="BorderBrushX" Color="#D0D0D0" />
+        <SolidColorBrush x:Key="SelBrush" Color="#CCE4F7" />
+        <SolidColorBrush x:Key="HoverBrush" Color="#F0F0F0" />
+        <SolidColorBrush x:Key="InputBrush" Color="#F3F3F3" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#0067C0" />
+
+        <Style x:Key="RowStyle" TargetType="ListBoxItem">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="4,1" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <EventSetter Event="PreviewMouseLeftButtonUp" Handler="Row_MouseUp" />
+            <EventSetter Event="PreviewMouseRightButtonUp" Handler="Row_RightClick" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" CornerRadius="6" Background="Transparent">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SelBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="RowTemplate" DataType="{x:Type ui:HistoryRowViewModel}">
+            <Border BorderThickness="{Binding SeparatorThickness}" BorderBrush="{DynamicResource BorderBrushX}" Background="Transparent">
+                <Grid Margin="8,5" ToolTipOpening="Row_ToolTipOpening">
+                    <Grid.ToolTip>
+                        <ToolTip Placement="Right" HorizontalOffset="6" />
+                    </Grid.ToolTip>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Image Grid.Column="0" Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center"
+                           Source="{Binding Icon}" Visibility="{Binding IconVisibility}" />
+                    <TextBlock Grid.Column="1" Text="&#xE718;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"
+                               Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,6,0"
+                               Visibility="{Binding PinVisibility}" />
+                    <TextBlock Grid.Column="2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                               Foreground="{DynamicResource FgBrush}" Visibility="{Binding TitleVisibility}"
+                               ui:RowText.Row="{Binding}" />
+                    <Image Grid.Column="2" MaxHeight="40" HorizontalAlignment="Left" Stretch="Uniform" StretchDirection="DownOnly"
+                           Source="{Binding Thumbnail}" Visibility="{Binding ImageVisibility}" />
+                    <TextBlock Grid.Column="3" Text="{Binding Shortcut}" Margin="12,0,0,0" VerticalAlignment="Center"
+                               FontSize="11" Foreground="{DynamicResource MutedBrush}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Border x:Name="Root" Margin="12" CornerRadius="10" Background="{DynamicResource BgBrush}"
+            BorderBrush="{DynamicResource BorderBrushX}" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.35" Color="Black" />
+        </Border.Effect>
+        <Border CornerRadius="10" ClipToBounds="True" Background="Transparent">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border x:Name="SearchHost" Grid.Row="0" Margin="8,8,8,4" CornerRadius="6"
+                        Background="{DynamicResource InputBrush}" ClipToBounds="True">
+                    <Grid>
+                        <TextBox x:Name="SearchBox" BorderThickness="0" Background="Transparent"
+                                 Foreground="{DynamicResource FgBrush}" CaretBrush="{DynamicResource FgBrush}"
+                                 Padding="10,7" VerticalContentAlignment="Center"
+                                 TextChanged="SearchBox_TextChanged" />
+                        <TextBlock x:Name="Placeholder" Text="Type to search…" IsHitTestVisible="False"
+                                   Margin="12,0,0,0" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource MutedBrush}" />
+                    </Grid>
+                </Border>
+
+                <ListBox x:Name="List" Grid.Row="1" BorderThickness="0" Background="Transparent"
+                         Focusable="False" Margin="0,2"
+                         ItemContainerStyle="{StaticResource RowStyle}" ItemTemplate="{StaticResource RowTemplate}"
+                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+
+                <TextBlock x:Name="EmptyText" Grid.Row="1" Text="Nothing here" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{DynamicResource MutedBrush}" Visibility="Collapsed" IsHitTestVisible="False" />
+
+                <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderBrushX}" Padding="12,6">
+                    <TextBlock Text="Enter paste · Alt+P pin · Alt+Del delete · Ctrl+, settings" FontSize="11"
+                               Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" />
+                </Border>
+            </Grid>
+        </Border>
+    </Border>
+</Window>

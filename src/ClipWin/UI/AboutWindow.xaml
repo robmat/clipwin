@@ -1,0 +1,19 @@
+<Window x:Class="ClipWin.UI.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="About ClipWin"
+        Width="380" SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen">
+    <StackPanel Margin="20">
+        <TextBlock Text="ClipWin" FontSize="20" FontWeight="SemiBold"/>
+        <TextBlock x:Name="VersionText" Margin="0,4,0,12" Opacity="0.8"/>
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">
+            <Run Text="Inspired by "/><Hyperlink NavigateUri="https://github.com/p0deje/Maccy" RequestNavigate="OpenLink">Maccy</Hyperlink><Run Text=" (MIT) by Alex Rodionov."/>
+        </TextBlock>
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,16">
+            <Run Text="Project: "/><Hyperlink NavigateUri="https://github.com/robmat/clipwin" RequestNavigate="OpenLink">https://github.com/robmat/clipwin</Hyperlink>
+        </TextBlock>
+        <Button Content="OK" Width="80" HorizontalAlignment="Right" IsDefault="True" IsCancel="True" Click="OkButton_Click"/>
+    </StackPanel>
+</Window>
